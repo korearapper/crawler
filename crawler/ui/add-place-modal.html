@@ -1,0 +1,313 @@
+<!-- RACAN 플레이스 업체 등록/수정 모달 -->
+<style>
+.add-modal-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s ease;
+}
+.add-modal-overlay.active { opacity: 1; visibility: visible; }
+.add-modal {
+  background: #fff;
+  border-radius: 16px;
+  width: 90%;
+  max-width: 500px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  transform: translateY(20px) scale(0.95);
+  transition: all 0.3s ease;
+}
+.add-modal-overlay.active .add-modal { transform: translateY(0) scale(1); }
+.add-modal-header { padding: 24px; border-bottom: 1px solid #e4e4e4; }
+.add-modal-title { font-size: 20px; font-weight: 600; color: #1b2a41; }
+.add-modal-subtitle { font-size: 13px; color: #6c757d; margin-top: 4px; }
+.add-modal-body { padding: 24px; }
+.add-form-group { margin-bottom: 20px; }
+.add-form-label { display: block; font-size: 14px; font-weight: 600; color: #1b2a41; margin-bottom: 8px; }
+.add-form-label span { color: #dc3545; }
+.add-form-hint { font-size: 12px; color: #6c757d; font-weight: 400; margin-left: 8px; }
+.add-form-input {
+  width: 100%; padding: 12px 16px; border: 1px solid #dee2e6;
+  border-radius: 10px; font-size: 14px; transition: all 0.2s; box-sizing: border-box;
+}
+.add-form-input:focus { outline: none; border-color: #1b2a41; box-shadow: 0 0 0 3px rgba(27, 42, 65, 0.1); }
+.pid-preview { margin-top: 12px; padding: 16px; background: #f8f9fa; border-radius: 10px; display: none; }
+.pid-preview.active { display: block; }
+.pid-preview-loading { display: flex; align-items: center; gap: 12px; color: #6c757d; }
+.pid-preview-spinner { width: 20px; height: 20px; border: 2px solid #e9ecef; border-top-color: #1b2a41; border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.pid-preview-content { display: flex; gap: 12px; align-items: center; }
+.pid-preview-thumb { width: 60px; height: 60px; border-radius: 10px; object-fit: cover; background: #e9ecef; }
+.pid-preview-name { font-weight: 600; color: #1b2a41; margin-bottom: 4px; }
+.pid-preview-meta { font-size: 12px; color: #6c757d; }
+.pid-preview-error { color: #dc3545; font-size: 13px; }
+.add-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.add-modal-footer { padding: 20px 24px; border-top: 1px solid #e4e4e4; display: flex; gap: 12px; justify-content: flex-end; }
+.add-btn { padding: 12px 24px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+.add-btn-cancel { background: #f1f3f5; border: 1px solid #dee2e6; color: #495057; }
+.add-btn-cancel:hover { background: #e9ecef; }
+.add-btn-submit { background: #1b2a41; border: none; color: #fff; }
+.add-btn-submit:hover { background: #2c3e5c; }
+.add-btn-submit:disabled { background: #adb5bd; cursor: not-allowed; }
+</style>
+
+<div id="addPlaceModal" class="add-modal-overlay" onclick="closeAddPlaceModal(event)">
+  <div class="add-modal" onclick="event.stopPropagation()">
+    <div class="add-modal-header">
+      <div class="add-modal-title" id="addModalTitle">플레이스 등록</div>
+      <div class="add-modal-subtitle">PID, 키워드, 유입수만 입력하면 나머지는 자동으로 수집됩니다.</div>
+    </div>
+    
+    <div class="add-modal-body">
+      <form id="addPlaceForm">
+        <input type="hidden" id="editPlaceId">
+        
+        <!-- PID 입력 -->
+        <div class="add-form-group">
+          <label class="add-form-label">플레이스 ID (PID) <span>*</span></label>
+          <input type="text" class="add-form-input" id="inputPid" placeholder="예: 1234567890" oninput="onPidInput(this.value)">
+          <div class="pid-preview" id="pidPreview">
+            <div class="pid-preview-loading" id="pidPreviewLoading">
+              <div class="pid-preview-spinner"></div>
+              <span>플레이스 정보를 확인 중...</span>
+            </div>
+            <div class="pid-preview-content" id="pidPreviewContent" style="display:none;">
+              <img class="pid-preview-thumb" id="previewThumb" src="">
+              <div>
+                <div class="pid-preview-name" id="previewName"></div>
+                <div class="pid-preview-meta" id="previewMeta"></div>
+              </div>
+            </div>
+            <div class="pid-preview-error" id="pidPreviewError" style="display:none;"></div>
+          </div>
+        </div>
+        
+        <!-- 키워드 입력 -->
+        <div class="add-form-group">
+          <label class="add-form-label">순위 체크 키워드 <span>*</span></label>
+          <input type="text" class="add-form-input" id="inputKeyword" placeholder="예: 강남역 맛집">
+        </div>
+        
+        <!-- 유입수 입력 -->
+        <div class="add-form-group">
+          <label class="add-form-label">일일 유입수 <span>*</span></label>
+          <input type="number" class="add-form-input" id="inputTraffic" placeholder="예: 100" min="0">
+        </div>
+        
+        <!-- 기간 설정 -->
+        <div class="add-form-row">
+          <div class="add-form-group">
+            <label class="add-form-label">시작일</label>
+            <input type="date" class="add-form-input" id="inputStartDate">
+          </div>
+          <div class="add-form-group">
+            <label class="add-form-label">종료일</label>
+            <input type="date" class="add-form-input" id="inputEndDate">
+          </div>
+        </div>
+      </form>
+    </div>
+    
+    <div class="add-modal-footer">
+      <button type="button" class="add-btn add-btn-cancel" onclick="closeAddPlaceModal()">취소</button>
+      <button type="button" class="add-btn add-btn-submit" id="submitPlaceBtn" onclick="submitPlace()">등록</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let pidPreviewData = null;
+let pidDebounceTimer = null;
+
+// 모달 열기
+function openAddPlaceModal(editData = null) {
+  const modal = document.getElementById('addPlaceModal');
+  const title = document.getElementById('addModalTitle');
+  const submitBtn = document.getElementById('submitPlaceBtn');
+  
+  // 폼 초기화
+  document.getElementById('addPlaceForm').reset();
+  document.getElementById('editPlaceId').value = '';
+  document.getElementById('pidPreview').classList.remove('active');
+  pidPreviewData = null;
+  
+  if (editData) {
+    title.textContent = '플레이스 수정';
+    submitBtn.textContent = '수정';
+    document.getElementById('editPlaceId').value = editData.id;
+    document.getElementById('inputPid').value = editData.pid || '';
+    document.getElementById('inputKeyword').value = editData.keyword || '';
+    document.getElementById('inputTraffic').value = editData.daily_traffic || '';
+    document.getElementById('inputStartDate').value = editData.start_date || '';
+    document.getElementById('inputEndDate').value = editData.end_date || '';
+    
+    if (editData.name) {
+      showPreviewContent(editData);
+    }
+  } else {
+    title.textContent = '플레이스 등록';
+    submitBtn.textContent = '등록';
+    
+    // 기본 날짜 설정
+    const today = new Date().toISOString().split('T')[0];
+    const endDate = new Date();
+    endDate.setDate(endDate.getDate() + 30);
+    document.getElementById('inputStartDate').value = today;
+    document.getElementById('inputEndDate').value = endDate.toISOString().split('T')[0];
+  }
+  
+  modal.classList.add('active');
+  document.body.style.overflow = 'hidden';
+}
+
+// 모달 닫기
+function closeAddPlaceModal(event) {
+  if (event && event.target !== event.currentTarget) return;
+  document.getElementById('addPlaceModal').classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+// PID 입력 시
+function onPidInput(value) {
+  clearTimeout(pidDebounceTimer);
+  const pid = value.trim();
+  
+  if (pid.length < 5) {
+    document.getElementById('pidPreview').classList.remove('active');
+    return;
+  }
+  
+  pidDebounceTimer = setTimeout(() => fetchPlacePreview(pid), 500);
+}
+
+// 플레이스 정보 미리보기
+async function fetchPlacePreview(pid) {
+  const preview = document.getElementById('pidPreview');
+  const loading = document.getElementById('pidPreviewLoading');
+  const content = document.getElementById('pidPreviewContent');
+  const error = document.getElementById('pidPreviewError');
+  
+  preview.classList.add('active');
+  loading.style.display = 'flex';
+  content.style.display = 'none';
+  error.style.display = 'none';
+  
+  try {
+    // Railway 크롤러 API 호출 (또는 직접 조회)
+    const crawlerUrl = localStorage.getItem('CRAWLER_URL') || '';
+    let data;
+    
+    if (crawlerUrl) {
+      const response = await fetch(`${crawlerUrl}/place/info/${pid}`);
+      const result = await response.json();
+      if (!result.success) throw new Error(result.error);
+      data = result.data;
+    } else {
+      // 직접 Supabase에서 기존 데이터 조회
+      const { data: existing } = await supabase
+        .from('place_shops')
+        .select('name, address, category, image_url')
+        .eq('pid', pid)
+        .single();
+      
+      if (existing) {
+        data = existing;
+      } else {
+        throw new Error('크롤러 URL이 설정되지 않았습니다.');
+      }
+    }
+    
+    pidPreviewData = data;
+    showPreviewContent(data);
+    
+  } catch (err) {
+    loading.style.display = 'none';
+    error.style.display = 'block';
+    error.textContent = '플레이스 정보를 가져올 수 없습니다: ' + err.message;
+    pidPreviewData = null;
+  }
+}
+
+// 프리뷰 내용 표시
+function showPreviewContent(data) {
+  const loading = document.getElementById('pidPreviewLoading');
+  const content = document.getElementById('pidPreviewContent');
+  
+  loading.style.display = 'none';
+  content.style.display = 'flex';
+  
+  document.getElementById('previewThumb').src = data.image_url || 'https://via.placeholder.com/60';
+  document.getElementById('previewName').textContent = data.name || 'Unknown';
+  document.getElementById('previewMeta').textContent = data.address || data.category || '';
+}
+
+// 등록/수정 제출
+async function submitPlace() {
+  const editId = document.getElementById('editPlaceId').value;
+  const pid = document.getElementById('inputPid').value.trim();
+  const keyword = document.getElementById('inputKeyword').value.trim();
+  const traffic = parseInt(document.getElementById('inputTraffic').value) || 0;
+  const startDate = document.getElementById('inputStartDate').value;
+  const endDate = document.getElementById('inputEndDate').value;
+  
+  // 유효성 검사
+  if (!pid) return alert('PID를 입력해주세요.');
+  if (!keyword) return alert('키워드를 입력해주세요.');
+  
+  const submitBtn = document.getElementById('submitPlaceBtn');
+  submitBtn.disabled = true;
+  submitBtn.textContent = '처리중...';
+  
+  try {
+    const placeData = {
+      pid,
+      keyword,
+      daily_traffic: traffic,
+      start_date: startDate || null,
+      end_date: endDate || null,
+      status: 'pending',
+      // 프리뷰에서 가져온 정보
+      ...(pidPreviewData && {
+        name: pidPreviewData.name,
+        address: pidPreviewData.address,
+        category: pidPreviewData.category,
+        image_url: pidPreviewData.image_url,
+        place_url: pidPreviewData.place_url,
+      })
+    };
+    
+    if (editId) {
+      // 수정
+      const { error } = await supabase
+        .from('place_shops')
+        .update(placeData)
+        .eq('id', editId);
+      if (error) throw error;
+    } else {
+      // 등록
+      const { error } = await supabase
+        .from('place_shops')
+        .insert({
+          ...placeData,
+          user_id: (await supabase.auth.getUser()).data.user?.id
+        });
+      if (error) throw error;
+    }
+    
+    closeAddPlaceModal();
+    loadPlaces(); // 목록 새로고침
+    alert(editId ? '수정되었습니다.' : '등록되었습니다.');
+    
+  } catch (error) {
+    alert('저장 실패: ' + error.message);
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = editId ? '수정' : '등록';
+  }
+}
+</script>

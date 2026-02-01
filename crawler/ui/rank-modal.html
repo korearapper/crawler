@@ -1,0 +1,628 @@
+<!-- 
+  RACAN 플레이스 순위 모달 컴포넌트
+  - 순위 클릭 시 팝업
+  - 그래프 + 히스토리 테이블 표시
+  
+  사용법: 
+  1. 이 코드를 RACAN HTML에 추가
+  2. 순위 셀 클릭 시 openRankModal(shopId) 호출
+-->
+
+<style>
+/* ========== 순위 모달 스타일 ========== */
+.rank-modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s ease;
+}
+
+.rank-modal-overlay.active {
+  opacity: 1;
+  visibility: visible;
+}
+
+.rank-modal {
+  background: #fff;
+  border-radius: 12px;
+  width: 90%;
+  max-width: 700px;
+  max-height: 85vh;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  transform: translateY(20px) scale(0.95);
+  transition: all 0.3s ease;
+}
+
+.rank-modal-overlay.active .rank-modal {
+  transform: translateY(0) scale(1);
+}
+
+.rank-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid #e4e4e4;
+  background: #f8f9fa;
+}
+
+.rank-modal-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #1b2a41;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rank-modal-close {
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: #e9ecef;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.rank-modal-close:hover {
+  background: #dee2e6;
+  transform: rotate(90deg);
+}
+
+.rank-modal-body {
+  padding: 24px;
+  overflow-y: auto;
+  max-height: calc(85vh - 80px);
+}
+
+/* 업체 정보 카드 */
+.rank-shop-info {
+  display: flex;
+  gap: 16px;
+  padding: 16px;
+  background: #f8f9fa;
+  border-radius: 10px;
+  margin-bottom: 24px;
+}
+
+.rank-shop-image {
+  width: 80px;
+  height: 80px;
+  border-radius: 10px;
+  object-fit: cover;
+  background: #e9ecef;
+}
+
+.rank-shop-details {
+  flex: 1;
+}
+
+.rank-shop-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1b2a41;
+  margin-bottom: 6px;
+}
+
+.rank-shop-keyword {
+  display: inline-block;
+  padding: 4px 10px;
+  background: #1b2a41;
+  color: #fff;
+  border-radius: 20px;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.rank-shop-meta {
+  font-size: 13px;
+  color: #6c757d;
+}
+
+/* 현재 순위 카드 */
+.rank-current-card {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.rank-stat-box {
+  padding: 20px;
+  background: #fff;
+  border: 1px solid #e4e4e4;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.rank-stat-label {
+  font-size: 12px;
+  color: #6c757d;
+  margin-bottom: 8px;
+}
+
+.rank-stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: #1b2a41;
+}
+
+.rank-stat-value.up {
+  color: #dc3545;
+}
+
+.rank-stat-value.down {
+  color: #0d6efd;
+}
+
+.rank-stat-change {
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.rank-stat-change.up {
+  color: #dc3545;
+}
+
+.rank-stat-change.down {
+  color: #0d6efd;
+}
+
+/* 탭 */
+.rank-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid #e4e4e4;
+  padding-bottom: 12px;
+}
+
+.rank-tab {
+  padding: 10px 20px;
+  border: none;
+  background: #f1f3f5;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  color: #495057;
+  transition: all 0.2s;
+}
+
+.rank-tab.active {
+  background: #1b2a41;
+  color: #fff;
+}
+
+.rank-tab:hover:not(.active) {
+  background: #e9ecef;
+}
+
+/* 그래프 영역 */
+.rank-chart-container {
+  position: relative;
+  height: 280px;
+  margin-bottom: 24px;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #e4e4e4;
+  border-radius: 10px;
+}
+
+/* 히스토리 테이블 */
+.rank-history-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.rank-history-table th {
+  padding: 12px;
+  background: #f8f9fa;
+  border: 1px solid #e4e4e4;
+  font-size: 13px;
+  font-weight: 600;
+  color: #495057;
+  text-align: center;
+}
+
+.rank-history-table td {
+  padding: 12px;
+  border: 1px solid #e4e4e4;
+  font-size: 13px;
+  text-align: center;
+}
+
+.rank-history-table tr:hover td {
+  background: #f8f9fa;
+}
+
+.rank-change-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.rank-change-badge.up {
+  background: #ffe5e5;
+  color: #dc3545;
+}
+
+.rank-change-badge.down {
+  background: #e5f0ff;
+  color: #0d6efd;
+}
+
+.rank-change-badge.same {
+  background: #f1f3f5;
+  color: #6c757d;
+}
+
+/* 로딩 */
+.rank-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px;
+  color: #6c757d;
+}
+
+.rank-loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid #e9ecef;
+  border-top-color: #1b2a41;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-bottom: 16px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* 닫기 버튼 */
+.rank-modal-footer {
+  padding: 16px 24px;
+  border-top: 1px solid #e4e4e4;
+  text-align: center;
+}
+
+.rank-close-btn {
+  padding: 12px 40px;
+  background: #f1f3f5;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.rank-close-btn:hover {
+  background: #e9ecef;
+}
+</style>
+
+<!-- 순위 모달 HTML -->
+<div id="rankModal" class="rank-modal-overlay" onclick="closeRankModal(event)">
+  <div class="rank-modal" onclick="event.stopPropagation()">
+    <div class="rank-modal-header">
+      <div class="rank-modal-title">
+        <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 3v18h18M7 16l4-4 4 4 5-5"/>
+        </svg>
+        순위 히스토리
+      </div>
+      <button class="rank-modal-close" onclick="closeRankModal()">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 6L6 18M6 6l12 12"/>
+        </svg>
+      </button>
+    </div>
+    
+    <div class="rank-modal-body" id="rankModalBody">
+      <div class="rank-loading">
+        <div class="rank-loading-spinner"></div>
+        <span>데이터를 불러오는 중...</span>
+      </div>
+    </div>
+    
+    <div class="rank-modal-footer">
+      <button class="rank-close-btn" onclick="closeRankModal()">닫기</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// ========== 순위 모달 JavaScript ==========
+
+let rankChart = null;
+
+// 모달 열기
+async function openRankModal(shopId) {
+  const modal = document.getElementById('rankModal');
+  const body = document.getElementById('rankModalBody');
+  
+  // 로딩 표시
+  body.innerHTML = `
+    <div class="rank-loading">
+      <div class="rank-loading-spinner"></div>
+      <span>데이터를 불러오는 중...</span>
+    </div>
+  `;
+  
+  modal.classList.add('active');
+  document.body.style.overflow = 'hidden';
+  
+  try {
+    // Supabase에서 데이터 조회
+    const shopData = await fetchShopData(shopId);
+    const historyData = await fetchRankHistory(shopId);
+    
+    renderRankModal(shopData, historyData);
+  } catch (error) {
+    console.error('순위 데이터 조회 실패:', error);
+    body.innerHTML = `
+      <div class="rank-loading">
+        <span style="color: #dc3545;">데이터를 불러오는데 실패했습니다.</span>
+      </div>
+    `;
+  }
+}
+
+// 모달 닫기
+function closeRankModal(event) {
+  if (event && event.target !== event.currentTarget) return;
+  
+  const modal = document.getElementById('rankModal');
+  modal.classList.remove('active');
+  document.body.style.overflow = '';
+  
+  // 차트 정리
+  if (rankChart) {
+    rankChart.destroy();
+    rankChart = null;
+  }
+}
+
+// ESC 키로 닫기
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeRankModal();
+});
+
+// Supabase에서 업체 정보 조회
+async function fetchShopData(shopId) {
+  const { data, error } = await supabase
+    .from('place_shops')
+    .select('*')
+    .eq('id', shopId)
+    .single();
+  
+  if (error) throw error;
+  return data;
+}
+
+// Supabase에서 순위 히스토리 조회
+async function fetchRankHistory(shopId) {
+  const { data, error } = await supabase
+    .from('place_rank_history')
+    .select('*')
+    .eq('shop_id', shopId)
+    .order('checked_at', { ascending: false })
+    .limit(30);
+  
+  if (error) throw error;
+  return data || [];
+}
+
+// 모달 렌더링
+function renderRankModal(shop, history) {
+  const body = document.getElementById('rankModalBody');
+  
+  // 순위 변동 계산
+  const currentRank = shop.current_rank || 999;
+  const startRank = shop.start_rank || currentRank;
+  const rankChange = startRank - currentRank;
+  
+  // 날짜별 순위 (최근 7일)
+  const recentHistory = history.slice(0, 7).reverse();
+  
+  body.innerHTML = `
+    <!-- 업체 정보 -->
+    <div class="rank-shop-info">
+      <img class="rank-shop-image" src="${shop.image_url || 'https://via.placeholder.com/80'}" alt="${shop.name}" onerror="this.src='https://via.placeholder.com/80'">
+      <div class="rank-shop-details">
+        <div class="rank-shop-name">${shop.name || 'Unknown'}</div>
+        <div class="rank-shop-keyword">${shop.keyword}</div>
+        <div class="rank-shop-meta">PID: ${shop.pid}</div>
+      </div>
+    </div>
+    
+    <!-- 현재 순위 통계 -->
+    <div class="rank-current-card">
+      <div class="rank-stat-box">
+        <div class="rank-stat-label">현재 순위</div>
+        <div class="rank-stat-value">${currentRank === 999 ? '-' : currentRank + '위'}</div>
+      </div>
+      <div class="rank-stat-box">
+        <div class="rank-stat-label">시작 순위</div>
+        <div class="rank-stat-value">${startRank === 999 ? '-' : startRank + '위'}</div>
+      </div>
+      <div class="rank-stat-box">
+        <div class="rank-stat-label">시작일 대비</div>
+        <div class="rank-stat-value ${rankChange > 0 ? 'up' : rankChange < 0 ? 'down' : ''}">
+          ${rankChange > 0 ? '▲ ' + rankChange : rankChange < 0 ? '▼ ' + Math.abs(rankChange) : '-'}
+        </div>
+        <div class="rank-stat-change ${rankChange > 0 ? 'up' : rankChange < 0 ? 'down' : ''}">
+          ${rankChange > 0 ? rankChange + '단계 상승' : rankChange < 0 ? Math.abs(rankChange) + '단계 하락' : '변동없음'}
+        </div>
+      </div>
+    </div>
+    
+    <!-- 탭 -->
+    <div class="rank-tabs">
+      <button class="rank-tab active" onclick="showRankTab('chart', this)">그래프</button>
+      <button class="rank-tab" onclick="showRankTab('table', this)">히스토리</button>
+    </div>
+    
+    <!-- 그래프 -->
+    <div id="rankChartSection">
+      <div class="rank-chart-container">
+        <canvas id="rankChartCanvas"></canvas>
+      </div>
+    </div>
+    
+    <!-- 테이블 (숨김) -->
+    <div id="rankTableSection" style="display: none;">
+      <table class="rank-history-table">
+        <thead>
+          <tr>
+            <th>날짜</th>
+            <th>순위</th>
+            <th>변동</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${history.map((item, index) => {
+            const prevRank = history[index + 1]?.rank || item.rank;
+            const change = prevRank - item.rank;
+            const date = new Date(item.checked_at);
+            const dateStr = `${date.getMonth() + 1}/${date.getDate()} (${['일','월','화','수','목','금','토'][date.getDay()]})`;
+            
+            return `
+              <tr>
+                <td>${dateStr}</td>
+                <td><strong>${item.rank === 999 ? '-' : item.rank + '위'}</strong></td>
+                <td>
+                  <span class="rank-change-badge ${change > 0 ? 'up' : change < 0 ? 'down' : 'same'}">
+                    ${change > 0 ? '▲ ' + change : change < 0 ? '▼ ' + Math.abs(change) : '-'}
+                  </span>
+                </td>
+              </tr>
+            `;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+  
+  // 차트 그리기
+  renderRankChart(recentHistory);
+}
+
+// 탭 전환
+function showRankTab(tab, btn) {
+  document.querySelectorAll('.rank-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  
+  document.getElementById('rankChartSection').style.display = tab === 'chart' ? 'block' : 'none';
+  document.getElementById('rankTableSection').style.display = tab === 'table' ? 'block' : 'none';
+}
+
+// 차트 렌더링
+function renderRankChart(history) {
+  const ctx = document.getElementById('rankChartCanvas').getContext('2d');
+  
+  const labels = history.map(item => {
+    const date = new Date(item.checked_at);
+    return `${date.getMonth() + 1}/${date.getDate()}`;
+  });
+  
+  const data = history.map(item => item.rank === 999 ? null : item.rank);
+  
+  // 최대/최소 순위 계산 (Y축 범위)
+  const validRanks = data.filter(r => r !== null);
+  const maxRank = Math.max(...validRanks, 10);
+  const minRank = Math.min(...validRanks, 1);
+  
+  rankChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: '순위',
+        data: data,
+        borderColor: '#10b981',
+        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+        borderWidth: 3,
+        fill: true,
+        tension: 0.3,
+        pointRadius: 6,
+        pointBackgroundColor: '#10b981',
+        pointBorderColor: '#fff',
+        pointBorderWidth: 2,
+        pointHoverRadius: 8,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          display: false
+        },
+        tooltip: {
+          backgroundColor: '#1b2a41',
+          titleFont: { size: 13 },
+          bodyFont: { size: 14, weight: 'bold' },
+          padding: 12,
+          callbacks: {
+            label: (context) => {
+              return context.parsed.y ? `${context.parsed.y}위` : '순위 없음';
+            }
+          }
+        }
+      },
+      scales: {
+        y: {
+          reverse: true,  // 순위는 낮을수록 좋으니까 뒤집기
+          min: Math.max(1, minRank - 5),
+          max: maxRank + 10,
+          ticks: {
+            callback: (value) => value + '위',
+            font: { size: 12 }
+          },
+          grid: {
+            color: '#e9ecef'
+          }
+        },
+        x: {
+          ticks: {
+            font: { size: 12 }
+          },
+          grid: {
+            display: false
+          }
+        }
+      },
+      interaction: {
+        intersect: false,
+        mode: 'index'
+      }
+    }
+  });
+}
+
+// ========== Supabase 초기화 (RACAN에 이미 있으면 생략) ==========
+// const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+</script>

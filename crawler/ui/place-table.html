@@ -1,0 +1,631 @@
+<!-- 
+  RACAN 플레이스 관리 테이블
+  - 업체 목록 표시
+  - 순위 클릭 시 모달 팝업
+  - 업체 등록/수정/삭제
+-->
+
+<style>
+/* ========== 플레이스 테이블 스타일 ========== */
+.place-container {
+  padding: 24px;
+  background: #f8f8f8;
+  min-height: 100vh;
+}
+
+.place-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.place-title {
+  font-size: 22px;
+  font-weight: 600;
+  color: #1b2a41;
+}
+
+.place-subtitle {
+  font-size: 13px;
+  color: #6c757d;
+  margin-top: 4px;
+}
+
+/* 상태 카드 */
+.place-stats {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.place-stat-card {
+  background: #fff;
+  border: 1px solid #e4e4e4;
+  border-radius: 10px;
+  padding: 20px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.place-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.place-stat-card.active {
+  border-color: #1b2a41;
+  background: #f8f9fa;
+}
+
+.place-stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: #1b2a41;
+}
+
+.place-stat-label {
+  font-size: 13px;
+  color: #6c757d;
+  margin-top: 4px;
+}
+
+/* 툴바 */
+.place-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  gap: 12px;
+}
+
+.place-search {
+  display: flex;
+  gap: 8px;
+}
+
+.place-search-input {
+  width: 300px;
+  padding: 10px 16px;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.place-search-btn {
+  padding: 10px 20px;
+  background: #1b2a41;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.place-add-btn {
+  padding: 10px 24px;
+  background: #10b981;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.place-add-btn:hover {
+  background: #059669;
+}
+
+/* 테이블 */
+.place-table-wrap {
+  background: #fff;
+  border: 1px solid #e4e4e4;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.place-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.place-table th {
+  padding: 14px 12px;
+  background: #f8f9fa;
+  border-bottom: 1px solid #e4e4e4;
+  font-size: 13px;
+  font-weight: 600;
+  color: #495057;
+  text-align: center;
+}
+
+.place-table td {
+  padding: 14px 12px;
+  border-bottom: 1px solid #e4e4e4;
+  font-size: 13px;
+  color: #333;
+  text-align: center;
+}
+
+.place-table tr:last-child td {
+  border-bottom: none;
+}
+
+.place-table tr:hover td {
+  background: #f8f9fa;
+}
+
+/* 업체 정보 셀 */
+.place-shop-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+}
+
+.place-shop-thumb {
+  width: 50px;
+  height: 50px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: #e9ecef;
+}
+
+.place-shop-name {
+  font-weight: 600;
+  color: #1b2a41;
+  margin-bottom: 4px;
+}
+
+.place-shop-keyword {
+  font-size: 12px;
+  color: #6c757d;
+}
+
+/* 순위 셀 */
+.place-rank-cell {
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.place-rank-cell:hover {
+  background: #e9ecef;
+  border-radius: 8px;
+}
+
+.place-rank-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: #1b2a41;
+}
+
+.place-rank-change {
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.place-rank-change.up {
+  color: #dc3545;
+}
+
+.place-rank-change.down {
+  color: #0d6efd;
+}
+
+/* 상태 배지 */
+.place-status-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.place-status-badge.active {
+  background: #d1fae5;
+  color: #059669;
+}
+
+.place-status-badge.pending {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+.place-status-badge.error {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.place-status-badge.completed {
+  background: #e0e7ff;
+  color: #4f46e5;
+}
+
+/* 액션 버튼 */
+.place-action-btn {
+  padding: 6px 12px;
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+  background: #fff;
+  font-size: 12px;
+  cursor: pointer;
+  margin: 0 2px;
+}
+
+.place-action-btn:hover {
+  background: #f8f9fa;
+}
+
+.place-action-btn.delete {
+  color: #dc3545;
+  border-color: #dc3545;
+}
+
+.place-action-btn.delete:hover {
+  background: #fee2e2;
+}
+
+/* 페이지네이션 */
+.place-pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  padding: 20px;
+}
+
+.place-page-btn {
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 14px;
+  color: #6c757d;
+}
+
+.place-page-btn:hover {
+  background: #e9ecef;
+}
+
+.place-page-btn.active {
+  background: #1b2a41;
+  color: #fff;
+}
+
+/* 빈 상태 */
+.place-empty {
+  text-align: center;
+  padding: 60px;
+  color: #6c757d;
+}
+
+.place-empty-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+}
+</style>
+
+<!-- 플레이스 관리 컨테이너 -->
+<div class="place-container" id="placeContainer">
+  <div class="place-header">
+    <div>
+      <div class="place-title">플레이스 순위 관리</div>
+      <div class="place-subtitle">등록된 플레이스의 순위를 확인하고 관리합니다. (매일 오후 2시 자동 수집)</div>
+    </div>
+  </div>
+  
+  <!-- 상태 카드 -->
+  <div class="place-stats" id="placeStats">
+    <div class="place-stat-card active" data-filter="all">
+      <div class="place-stat-value" id="statTotal">0</div>
+      <div class="place-stat-label">전체</div>
+    </div>
+    <div class="place-stat-card" data-filter="active">
+      <div class="place-stat-value" id="statActive">0</div>
+      <div class="place-stat-label">정상</div>
+    </div>
+    <div class="place-stat-card" data-filter="pending">
+      <div class="place-stat-value" id="statPending">0</div>
+      <div class="place-stat-label">대기</div>
+    </div>
+    <div class="place-stat-card" data-filter="error">
+      <div class="place-stat-value" id="statError">0</div>
+      <div class="place-stat-label">오류</div>
+    </div>
+    <div class="place-stat-card" data-filter="completed">
+      <div class="place-stat-value" id="statCompleted">0</div>
+      <div class="place-stat-label">종료</div>
+    </div>
+  </div>
+  
+  <!-- 툴바 -->
+  <div class="place-toolbar">
+    <div class="place-search">
+      <input type="text" class="place-search-input" id="placeSearchInput" placeholder="업체명, 키워드, PID 검색...">
+      <button class="place-search-btn" onclick="searchPlaces()">검색</button>
+    </div>
+    <button class="place-add-btn" onclick="openAddPlaceModal()">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M8 1v14M1 8h14"/>
+      </svg>
+      업체 등록
+    </button>
+  </div>
+  
+  <!-- 테이블 -->
+  <div class="place-table-wrap">
+    <table class="place-table">
+      <thead>
+        <tr>
+          <th style="width: 50px;"><input type="checkbox" id="checkAll"></th>
+          <th style="width: 60px;">No</th>
+          <th style="min-width: 250px;">업체정보</th>
+          <th style="width: 100px;">순위</th>
+          <th style="width: 80px;">유입수</th>
+          <th style="width: 100px;">상태</th>
+          <th style="width: 120px;">시작일</th>
+          <th style="width: 120px;">종료일</th>
+          <th style="width: 120px;">관리</th>
+        </tr>
+      </thead>
+      <tbody id="placeTableBody">
+        <tr>
+          <td colspan="9">
+            <div class="place-empty">
+              <div class="place-empty-icon">📍</div>
+              <div>등록된 플레이스가 없습니다.</div>
+              <div style="margin-top: 8px; font-size: 12px;">업체 등록 버튼을 눌러 새로운 플레이스를 추가하세요.</div>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  
+  <!-- 페이지네이션 -->
+  <div class="place-pagination" id="placePagination"></div>
+</div>
+
+<script>
+// ========== 플레이스 테이블 JavaScript ==========
+
+let placeData = [];
+let currentFilter = 'all';
+let currentPage = 1;
+const pageSize = 20;
+
+// 초기화
+document.addEventListener('DOMContentLoaded', () => {
+  loadPlaces();
+  
+  // 상태 카드 클릭 이벤트
+  document.querySelectorAll('.place-stat-card').forEach(card => {
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.place-stat-card').forEach(c => c.classList.remove('active'));
+      card.classList.add('active');
+      currentFilter = card.dataset.filter;
+      currentPage = 1;
+      renderTable();
+    });
+  });
+  
+  // 전체 선택 체크박스
+  document.getElementById('checkAll').addEventListener('change', (e) => {
+    document.querySelectorAll('.place-row-check').forEach(cb => {
+      cb.checked = e.target.checked;
+    });
+  });
+});
+
+// 플레이스 목록 로드
+async function loadPlaces() {
+  try {
+    const { data, error } = await supabase
+      .from('place_shops')
+      .select('*')
+      .order('created_at', { ascending: false });
+    
+    if (error) throw error;
+    
+    placeData = data || [];
+    updateStats();
+    renderTable();
+  } catch (error) {
+    console.error('플레이스 로드 실패:', error);
+  }
+}
+
+// 통계 업데이트
+function updateStats() {
+  const stats = {
+    total: placeData.length,
+    active: placeData.filter(p => p.status === 'active').length,
+    pending: placeData.filter(p => p.status === 'pending').length,
+    error: placeData.filter(p => p.status === 'error').length,
+    completed: placeData.filter(p => p.status === 'completed').length,
+  };
+  
+  document.getElementById('statTotal').textContent = stats.total;
+  document.getElementById('statActive').textContent = stats.active;
+  document.getElementById('statPending').textContent = stats.pending;
+  document.getElementById('statError').textContent = stats.error;
+  document.getElementById('statCompleted').textContent = stats.completed;
+}
+
+// 테이블 렌더링
+function renderTable() {
+  const tbody = document.getElementById('placeTableBody');
+  
+  // 필터링
+  let filtered = placeData;
+  if (currentFilter !== 'all') {
+    filtered = placeData.filter(p => p.status === currentFilter);
+  }
+  
+  // 검색
+  const searchTerm = document.getElementById('placeSearchInput').value.toLowerCase();
+  if (searchTerm) {
+    filtered = filtered.filter(p => 
+      (p.name || '').toLowerCase().includes(searchTerm) ||
+      (p.keyword || '').toLowerCase().includes(searchTerm) ||
+      (p.pid || '').toLowerCase().includes(searchTerm)
+    );
+  }
+  
+  // 페이지네이션
+  const totalPages = Math.ceil(filtered.length / pageSize);
+  const start = (currentPage - 1) * pageSize;
+  const paged = filtered.slice(start, start + pageSize);
+  
+  if (paged.length === 0) {
+    tbody.innerHTML = `
+      <tr>
+        <td colspan="9">
+          <div class="place-empty">
+            <div class="place-empty-icon">📍</div>
+            <div>조건에 맞는 플레이스가 없습니다.</div>
+          </div>
+        </td>
+      </tr>
+    `;
+    return;
+  }
+  
+  tbody.innerHTML = paged.map((place, index) => {
+    const rank = place.current_rank || 999;
+    const rankChange = place.rank_change || 0;
+    const startDate = place.start_date ? new Date(place.start_date).toLocaleDateString('ko-KR') : '-';
+    const endDate = place.end_date ? new Date(place.end_date).toLocaleDateString('ko-KR') : '-';
+    
+    return `
+      <tr>
+        <td><input type="checkbox" class="place-row-check" data-id="${place.id}"></td>
+        <td>${start + index + 1}</td>
+        <td>
+          <div class="place-shop-cell">
+            <img class="place-shop-thumb" src="${place.image_url || 'https://via.placeholder.com/50'}" alt="${place.name}" onerror="this.src='https://via.placeholder.com/50'">
+            <div>
+              <div class="place-shop-name">${place.name || 'Unknown'}</div>
+              <div class="place-shop-keyword">${place.keyword} · PID: ${place.pid}</div>
+            </div>
+          </div>
+        </td>
+        <td>
+          <div class="place-rank-cell" onclick="openRankModal('${place.id}')">
+            <div class="place-rank-value">${rank === 999 ? '-' : rank + '위'}</div>
+            ${rankChange !== 0 ? `
+              <div class="place-rank-change ${rankChange > 0 ? 'up' : 'down'}">
+                ${rankChange > 0 ? '▲' : '▼'} ${Math.abs(rankChange)}
+              </div>
+            ` : ''}
+          </div>
+        </td>
+        <td>${place.daily_traffic?.toLocaleString() || 0}</td>
+        <td>
+          <span class="place-status-badge ${place.status}">${getStatusText(place.status)}</span>
+        </td>
+        <td>${startDate}</td>
+        <td>${endDate}</td>
+        <td>
+          <button class="place-action-btn" onclick="editPlace('${place.id}')">수정</button>
+          <button class="place-action-btn delete" onclick="deletePlace('${place.id}')">삭제</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+  
+  // 페이지네이션 렌더링
+  renderPagination(totalPages);
+}
+
+// 상태 텍스트 변환
+function getStatusText(status) {
+  const map = {
+    active: '정상',
+    pending: '대기',
+    error: '오류',
+    completed: '종료'
+  };
+  return map[status] || status;
+}
+
+// 페이지네이션 렌더링
+function renderPagination(totalPages) {
+  const container = document.getElementById('placePagination');
+  
+  if (totalPages <= 1) {
+    container.innerHTML = '';
+    return;
+  }
+  
+  let html = `
+    <button class="place-page-btn" onclick="goToPage(1)" ${currentPage === 1 ? 'disabled' : ''}>«</button>
+    <button class="place-page-btn" onclick="goToPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>‹</button>
+  `;
+  
+  for (let i = 1; i <= totalPages; i++) {
+    if (i === 1 || i === totalPages || (i >= currentPage - 2 && i <= currentPage + 2)) {
+      html += `<button class="place-page-btn ${i === currentPage ? 'active' : ''}" onclick="goToPage(${i})">${i}</button>`;
+    } else if (i === currentPage - 3 || i === currentPage + 3) {
+      html += `<span style="padding: 0 8px;">...</span>`;
+    }
+  }
+  
+  html += `
+    <button class="place-page-btn" onclick="goToPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>›</button>
+    <button class="place-page-btn" onclick="goToPage(${totalPages})" ${currentPage === totalPages ? 'disabled' : ''}>»</button>
+  `;
+  
+  container.innerHTML = html;
+}
+
+// 페이지 이동
+function goToPage(page) {
+  currentPage = page;
+  renderTable();
+}
+
+// 검색
+function searchPlaces() {
+  currentPage = 1;
+  renderTable();
+}
+
+// 엔터키로 검색
+document.getElementById('placeSearchInput')?.addEventListener('keypress', (e) => {
+  if (e.key === 'Enter') searchPlaces();
+});
+
+// 업체 삭제
+async function deletePlace(id) {
+  if (!confirm('정말 삭제하시겠습니까?')) return;
+  
+  try {
+    const { error } = await supabase
+      .from('place_shops')
+      .delete()
+      .eq('id', id);
+    
+    if (error) throw error;
+    
+    loadPlaces();
+  } catch (error) {
+    alert('삭제 실패: ' + error.message);
+  }
+}
+
+// 업체 수정
+function editPlace(id) {
+  const place = placeData.find(p => p.id === id);
+  if (place) {
+    openAddPlaceModal(place);
+  }
+}
+</script>
